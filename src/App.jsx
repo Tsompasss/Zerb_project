@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom';
 import { LayoutDashboard, Map as MapIcon, Store, ShieldAlert } from 'lucide-react';
@@ -5,18 +6,17 @@ import './App.css';
 import Dashboard from './Dashboard';
 import Map from './Map';
 import Stores from './Stores';
-import Login from './Login'; // <--- Εισάγουμε τη νέα μας σελίδα
+import Login from './Login';
+import RiskAnalysis from './RiskAnalysis';
+import StoreDetails from './StoreDetails';
 
 function App() {
-  // Εδώ φτιάχνουμε τον "διακόπτη". Ξεκινάει από false (ΜΗ συνδεδεμένος)
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Αν ΔΕΝ είναι συνδεδεμένος, του δείχνουμε ΜΟΝΟ το Login
   if (!isAuthenticated) {
     return <Login onLogin={() => setIsAuthenticated(true)} />;
   }
 
-  // Αν ΕΙΝΑΙ συνδεδεμένος, του δείχνουμε το Portal κανονικά!
   return (
     <BrowserRouter>
       <div className="layout-container">
@@ -54,7 +54,11 @@ function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/map" element={<Map />} />
             <Route path="/stores" element={<Stores />} />
-            <Route path="/risk" element={<h2>Ανάλυση Κινδύνου (Σύντομα)</h2>} />
+            
+            {/* ΕΔΩ ΜΠΗΚΕ Η ΝΕΑ ΣΕΛΙΔΑ! */}
+            <Route path="/stores/:storeCode" element={<StoreDetails />} />
+            
+            <Route path="/risk" element={<RiskAnalysis />} />
           </Routes>
         </main>
 

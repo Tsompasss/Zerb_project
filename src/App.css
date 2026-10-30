@@ -1,4 +1,54 @@
 /* Βασική Διάταξη */
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100vh;
+  background-color: #f4f6f8; 
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  overflow-x: hidden;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+.layout-container {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 260px; 
+  min-width: 260px;
+  background-color: #0d1f2d;
+  color: white;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.main-content {
+  flex: 1; /* Αυτό είναι το πιο σημαντικό για να απλώσει! */
+  background-color: #f4f6f8;
+  padding: 40px; 
+  box-sizing: border-box;
+  min-height: 100vh;
+  overflow-y: auto; 
+}
+
+.dashboard-content {
+  width: 100%;
+  /* Αφαιρέσαμε το max-width ή το αυξήσαμε πολύ για να απλώνει */
+  max-width: 100%; 
+  margin: 0 auto; 
+}
+
+
 .layout-container { display: flex; height: 100vh; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
 .sidebar { width: 250px; background-color: #0b2240; color: white; padding: 20px; }
 .sidebar ul { list-style: none; padding: 0; }
