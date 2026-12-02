@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Building2, Store as StoreIcon, CalendarCheck, AlertTriangle, Plus, Check, X, Trash2,
-  FileText, Upload, Camera, Search,
+  FileText, Upload, Camera, Search, Wrench,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { uploadVisitReport, removeVisitReport, openVisitReport } from './visitReports';
@@ -23,10 +23,11 @@ const SERVICE_TYPES = [
 const CATEGORIES = ['Έντομα', 'Τρωκτικά', 'Παγίδες & Σταθμοί', 'Υγιεινή Χώρου', 'Υγρασία', 'Πτηνά', 'Λοιπά'];
 
 const TABS = [
-  { id: 'clients', label: 'Πελάτες & Χρήστες', icon: Building2 },
+  { id: 'clients', label: 'Πελάτες', icon: Building2 },
   { id: 'stores', label: 'Καταστήματα', icon: StoreIcon },
   { id: 'visits', label: 'Επισκέψεις', icon: CalendarCheck },
   { id: 'events', label: 'Συμβάντα', icon: AlertTriangle },
+  { id: 'technicians', label: 'Τεχνικοί', icon: Wrench },
 ];
 
 const storePath = (code) => `/stores/${String(code || '').replace('#', '')}`;
@@ -42,15 +43,16 @@ const byCode = (a, b) => String(a.code).localeCompare(String(b.code), 'el', { nu
 function friendlyError(error) {
   if (!error) return '';
   if (error.friendly) return error.message;
-  if (error.code === '23505') return 'Υπάρχει ήδη εγγραφή με αυτά τα στοιχεία (π.χ. ίδιος κωδικός καταστήματος).';
+  if (error.code === '23505') return 'Υπάρχει ήδη εγγραφή με αυτά τα στοιχεία (π.χ. ίδιος Κωδικός Πελάτη ή κωδικός καταστήματος).';
   if (error.code === '42501') return 'Δεν έχετε δικαίωμα για αυτή την ενέργεια.';
   if (error.code === '23502') return `Λείπει υποχρεωτικό πεδίο: ${error.message}`;
-  if (error.code === '42P01') return 'Λείπει πίνακας στη βάση. Έχει τρέξει το 06_store_access_photos.sql;';
+  if (error.code === '42P01') return 'Λείπει πίνακας στη βάση. Έχουν τρέξει όλα τα αρχεία SQL (01–07);';
+  if (error.code === '42703' || error.code === 'PGRST204') return 'Λείπει στήλη στη βάση. Έχει τρέξει το 07_company_client_code.sql;';
   return `Σφάλμα: ${error.message}`;
 }
 
 // =====================================================================
-// Κοινά κομμάτια: επιλογή Επιχείρηση → Κατάστημα, λίστα καταστημάτων με κουτάκια
+// Κοινό κομμάτι: επιλογή Επιχείρηση → Κατάστημα
 // =====================================================================
 
 // Δύο λίστες: πρώτα επιχείρηση, μετά κατάστημα της επιχείρησης
@@ -85,66 +87,6 @@ function CompanyStorePicker({ companies, stores, companyId, storeCode, onChange,
   );
 }
 
-// Λίστα καταστημάτων με κουτάκια + αναζήτηση (για πρόσβαση λογαριασμού)
-function StoreChecklist({ stores, selected, onChange }) {
-  const [term, setTerm] = useState('');
-  const search = term.trim().toLowerCase();
-  const visible = stores
-    .filter((s) => !search || `${s.code} ${s.name}`.toLowerCase().includes(search))
-    .sort(byCode);
-
-  const toggle = (code) =>
-    onChange(selected.includes(code) ? selected.filter((c) => c !== code) : [...selected, code]);
-
-  if (stores.length === 0) {
-    return <div className="ad-hint">Η επιχείρηση δεν έχει ακόμα καταστήματα.</div>;
-  }
-
-  return (
-    <div className="ad-checklist">
-      <div className="ad-checklist-head">
-        <div className="ad-search-box">
-          <Search size={14} />
-          <input placeholder="Αναζήτηση καταστήματος..." value={term} onChange={(e) => setTerm(e.target.value)} />
-        </div>
-        <button type="button" className="ad-text-button" onClick={() => onChange(stores.map((s) => s.code))}>Όλα</button>
-        <button type="button" className="ad-text-button" onClick={() => onChange([])}>Κανένα</button>
-        <span className="ad-muted">{selected.length} επιλεγμένα</span>
-      </div>
-      <div className="ad-checklist-items">
-        {visible.map((store) => (
-          <label key={store.code} className="ad-check">
-            <input type="checkbox" checked={selected.includes(store.code)} onChange={() => toggle(store.code)} />
-            <span><strong>{store.code}</strong> – {store.name}</span>
-          </label>
-        ))}
-        {visible.length === 0 && <div className="ad-muted">Κανένα αποτέλεσμα.</div>}
-      </div>
-    </div>
-  );
-}
-
-// Επιλογή "όλα τα καταστήματα" / "συγκεκριμένα" + λίστα
-function StoreAccessEditor({ stores, mode, selected, onModeChange, onSelectedChange }) {
-  return (
-    <div className="ad-access">
-      <div className="ad-radio-row">
-        <label className="ad-radio">
-          <input type="radio" checked={mode === 'all'} onChange={() => onModeChange('all')} />
-          Όλα τα καταστήματα της επιχείρησης ({stores.length})
-        </label>
-        <label className="ad-radio">
-          <input type="radio" checked={mode === 'specific'} onChange={() => onModeChange('specific')} />
-          Μόνο συγκεκριμένα καταστήματα
-        </label>
-      </div>
-      {mode === 'specific' && (
-        <StoreChecklist stores={stores} selected={selected} onChange={onSelectedChange} />
-      )}
-    </div>
-  );
-}
-
 // =====================================================================
 // Η σελίδα
 // =====================================================================
@@ -152,7 +94,6 @@ function Admin({ currentUserId }) {
   const [activeTab, setActiveTab] = useState('clients');
   const [companies, setCompanies] = useState([]);
   const [profiles, setProfiles] = useState([]);
-  const [profileStores, setProfileStores] = useState([]); // { profile_id, store_code }
   const [stores, setStores] = useState([]);
   const [technicians, setTechnicians] = useState([]);
   const [upcomingVisits, setUpcomingVisits] = useState([]);
@@ -164,7 +105,7 @@ function Admin({ currentUserId }) {
 
   const loadData = useCallback(async () => {
     const [
-      companiesRes, profilesRes, storesRes, techniciansRes, visitsRes, eventsRes, completedRes, accessRes,
+      companiesRes, profilesRes, storesRes, techniciansRes, visitsRes, eventsRes, completedRes,
     ] = await Promise.all([
       supabase.from('companies').select('*').order('name'),
       supabase.from('profiles').select('*').order('full_name'),
@@ -183,7 +124,6 @@ function Admin({ currentUserId }) {
         .eq('status', 'Ολοκληρώθηκε')
         .order('scheduled_at', { ascending: false })
         .limit(300),
-      supabase.from('profile_stores').select('profile_id, store_code'),
     ]);
     setCompanies(companiesRes.data || []);
     setProfiles(profilesRes.data || []);
@@ -192,7 +132,6 @@ function Admin({ currentUserId }) {
     setUpcomingVisits(visitsRes.data || []);
     setCompletedVisits(completedRes.data || []);
     setRecentEvents(eventsRes.data || []);
-    setProfileStores(accessRes.error ? [] : accessRes.data || []);
     setIsLoading(false);
   }, []);
 
@@ -229,7 +168,6 @@ function Admin({ currentUserId }) {
   const inScope = (item) => !companyFilter || scopedCodes.has(item.store_code);
   const scoped = {
     stores: scopedStores,
-    profiles: companyFilter ? profiles.filter((p) => p.company_id === companyFilter) : profiles,
     upcomingVisits: upcomingVisits.filter(inScope),
     completedVisits: completedVisits.filter(inScope),
     events: recentEvents.filter(inScope),
@@ -291,9 +229,7 @@ function Admin({ currentUserId }) {
             <ClientsTab
               key={companyFilter}
               {...shared}
-              profiles={scoped.profiles}
               allProfiles={profiles}
-              profileStores={profileStores}
               currentUserId={currentUserId}
               onSelectCompany={setCompanyFilter}
             />
@@ -311,6 +247,7 @@ function Admin({ currentUserId }) {
             />
           )}
           {activeTab === 'events' && <EventsTab key={companyFilter} {...shared} recentEvents={scoped.events} />}
+          {activeTab === 'technicians' && <TechniciansTab technicians={technicians} stores={stores} runAction={runAction} />}
         </>
       )}
     </div>
@@ -318,7 +255,7 @@ function Admin({ currentUserId }) {
 }
 
 // =====================================================================
-// 1. Πελάτες & Χρήστες
+// 1. Πελάτες (κάθε πελάτης = μία επιχείρηση με Κωδικό Πελάτη και σύνδεση)
 // =====================================================================
 // Καλεί την Edge Function "manage-users" (τρέχει στο Supabase με το μυστικό κλειδί)
 async function callManageUsers(body) {
@@ -334,17 +271,6 @@ async function callManageUsers(body) {
   return { data: null, error: { friendly: true, message: text } };
 }
 
-// Αποθηκεύει σε ποια καταστήματα έχει πρόσβαση ένας λογαριασμός
-// (κενή λίστα = όλα τα καταστήματα της επιχείρησης)
-async function saveStoreAccess(profileId, storeCodes) {
-  const { error } = await supabase.from('profile_stores').delete().eq('profile_id', profileId);
-  if (error) return { error };
-  if (storeCodes.length === 0) return { error: null };
-  return supabase
-    .from('profile_stores')
-    .insert(storeCodes.map((code) => ({ profile_id: profileId, store_code: code })));
-}
-
 // Τυχαίος κωδικός πρόσβασης 10 χαρακτήρων (χωρίς μπερδευτικά: 0/O, 1/l/I)
 function generatePassword() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
@@ -353,212 +279,232 @@ function generatePassword() {
   return Array.from(values, (v) => chars[v % chars.length]).join('');
 }
 
-const EMPTY_ACCOUNT = { code: '', full_name: '', password: '', company_id: '', mode: 'all', store_codes: [] };
+const cleanCode = (value) => value.toUpperCase().replace(/\s/g, '');
+const EMPTY_CLIENT = { name: '', code: '', password: '' };
+const fail = (message) => Promise.resolve({ error: { friendly: true, message } });
 
 function ClientsTab({
-  companies, stores, profiles, allProfiles, profileStores, currentUserId, companyName, runAction,
-  companyFilter, onSelectCompany,
+  companies, stores, allProfiles, currentUserId, companyName, runAction, companyFilter, onSelectCompany,
 }) {
-  const [newCompany, setNewCompany] = useState('');
-  const [account, setAccount] = useState({ ...EMPTY_ACCOUNT, company_id: companyFilter });
+  const [form, setForm] = useState(EMPTY_CLIENT);
   const [isCreating, setIsCreating] = useState(false);
-  const [createdAccount, setCreatedAccount] = useState(null); // στοιχεία για να τα δώσετε στον πελάτη
-  const [resettingId, setResettingId] = useState(null);
+  const [createdClient, setCreatedClient] = useState(null); // στοιχεία για να τα δώσετε στον πελάτη
+  const [search, setSearch] = useState('');
+  const [openRow, setOpenRow] = useState(null); // { id, mode: 'password' | 'rename' | 'login' }
+  const [draft, setDraft] = useState({ value: '', code: '', password: '' });
+  const [resettingProfileId, setResettingProfileId] = useState(null);
   const [newPassword, setNewPassword] = useState('');
-  const [editingAccessId, setEditingAccessId] = useState(null);
-  const [accessDraft, setAccessDraft] = useState({ mode: 'all', store_codes: [] });
 
-  const storesOf = (companyId) => stores.filter((s) => s.company_id === companyId);
-  const accessOf = (profileId) => profileStores.filter((a) => a.profile_id === profileId).map((a) => a.store_code);
+  const storeCount = (companyId) => stores.filter((s) => s.company_id === companyId).length;
 
-  const addCompany = async (e) => {
+  // Ένα βήμα: επιχείρηση + σύνδεση με τον Κωδικό Πελάτη
+  const createClient = async (e) => {
     e.preventDefault();
-    const name = newCompany.trim();
-    if (!name) return;
-    const ok = await runAction(
-      supabase.from('companies').insert({ name }),
-      `Η επιχείρηση «${name}» δημιουργήθηκε.`
-    );
-    if (ok) setNewCompany('');
-  };
+    const name = form.name.trim();
+    const code = cleanCode(form.code);
+    setIsCreating(true);
 
-  const createAccount = async (e) => {
-    e.preventDefault();
-    if (account.mode === 'specific' && account.store_codes.length === 0) {
-      await runAction(
-        Promise.resolve({ error: { friendly: true, message: 'Επιλέξτε τουλάχιστον ένα κατάστημα, ή «Όλα τα καταστήματα».' } }),
-        ''
-      );
+    // 1. Η επιχείρηση με τον κωδικό της
+    const { data: company, error: companyError } = await supabase
+      .from('companies')
+      .insert({ name, client_code: code })
+      .select()
+      .single();
+    if (companyError) {
+      await runAction(Promise.resolve({ error: companyError }), '');
+      setIsCreating(false);
       return;
     }
-    setIsCreating(true);
+
+    // 2. Ο λογαριασμός σύνδεσης (αν αποτύχει, σβήνουμε και την επιχείρηση)
     const result = await callManageUsers({
-      action: 'create',
-      code: account.code,
-      password: account.password,
-      company_id: account.company_id,
-      full_name: account.full_name,
+      action: 'create', code, password: form.password, company_id: company.id, full_name: name,
     });
-    // Αν επιλέχθηκαν συγκεκριμένα καταστήματα, τα αποθηκεύουμε στον νέο λογαριασμό
-    const withAccess = result.error || account.mode === 'all'
-      ? result
-      : await saveStoreAccess(result.data.user_id, account.store_codes);
+    if (result.error) {
+      await supabase.from('companies').delete().eq('id', company.id);
+      await runAction(Promise.resolve(result), '');
+      setIsCreating(false);
+      return;
+    }
+
+    // 3. Σύνδεση λογαριασμού με την επιχείρηση
     const ok = await runAction(
-      Promise.resolve(withAccess),
-      `Ο λογαριασμός ${account.code.toUpperCase()} δημιουργήθηκε.`
+      supabase.from('companies').update({ account_id: result.data.user_id }).eq('id', company.id),
+      `Ο πελάτης «${name}» δημιουργήθηκε με Κωδικό Πελάτη ${code}.`
     );
     if (ok) {
-      setCreatedAccount({
-        code: result.data.client_code,
-        password: account.password,
-        company: companyName(account.company_id),
-        access: account.mode === 'all'
-          ? 'Όλα τα καταστήματα'
-          : `${account.store_codes.length} καταστήματα: ${account.store_codes.join(', ')}`,
-      });
-      setAccount({ ...EMPTY_ACCOUNT, company_id: companyFilter });
+      setCreatedClient({ name, code, password: form.password });
+      setForm(EMPTY_CLIENT);
     }
     setIsCreating(false);
   };
 
-  const resetPassword = async (profile) => {
+  const openAction = (company, mode) => {
+    if (openRow?.id === company.id && openRow.mode === mode) {
+      setOpenRow(null);
+      return;
+    }
+    setOpenRow({ id: company.id, mode });
+    setDraft({ value: company.name, code: company.client_code || '', password: generatePassword() });
+  };
+
+  // Νέος κωδικός πρόσβασης για τη σύνδεση της επιχείρησης
+  const resetCompanyPassword = async (company) => {
     const ok = await runAction(
-      callManageUsers({ action: 'reset_password', user_id: profile.id, password: newPassword }),
-      `Ο κωδικός πρόσβασης του ${profile.full_name} άλλαξε σε: ${newPassword}`
+      callManageUsers({ action: 'reset_password', user_id: company.account_id, password: draft.password }),
+      `Νέος κωδικός πρόσβασης για ${company.client_code}: ${draft.password}`
+    );
+    if (ok) setOpenRow(null);
+  };
+
+  // Μετονομασία (αλλάζει και το όνομα που φαίνεται στο μενού του πελάτη)
+  const renameCompany = async (company) => {
+    const name = draft.value.trim();
+    if (!name) return;
+    const action = supabase
+      .from('companies')
+      .update({ name })
+      .eq('id', company.id)
+      .then((res) =>
+        res.error || !company.account_id
+          ? res
+          : supabase.from('profiles').update({ full_name: name }).eq('id', company.account_id)
+      );
+    const ok = await runAction(action, `Η επιχείρηση μετονομάστηκε σε «${name}».`);
+    if (ok) setOpenRow(null);
+  };
+
+  // Για επιχειρήσεις που φτιάχτηκαν πριν υπάρξει ο Κωδικός Πελάτη
+  const createLogin = async (company) => {
+    const code = cleanCode(draft.code);
+    if (!code) {
+      await runAction(fail('Συμπληρώστε Κωδικό Πελάτη.'), '');
+      return;
+    }
+    const { error: codeError } = await supabase.from('companies').update({ client_code: code }).eq('id', company.id);
+    if (codeError) {
+      await runAction(Promise.resolve({ error: codeError }), '');
+      return;
+    }
+    const result = await callManageUsers({
+      action: 'create', code, password: draft.password, company_id: company.id, full_name: company.name,
+    });
+    if (result.error) {
+      await supabase.from('companies').update({ client_code: company.client_code }).eq('id', company.id);
+      await runAction(Promise.resolve(result), '');
+      return;
+    }
+    const ok = await runAction(
+      supabase.from('companies').update({ account_id: result.data.user_id }).eq('id', company.id),
+      `Η σύνδεση για «${company.name}» δημιουργήθηκε.`
     );
     if (ok) {
-      setResettingId(null);
-      setNewPassword('');
+      setCreatedClient({ name: company.name, code, password: draft.password });
+      setOpenRow(null);
     }
   };
 
-  const deleteAccount = (profile) => {
-    if (!window.confirm(`Οριστική διαγραφή του λογαριασμού «${profile.full_name}»; Δεν θα μπορεί πια να συνδεθεί.`)) return;
-    runAction(
-      callManageUsers({ action: 'delete', user_id: profile.id }),
-      `Ο λογαριασμός ${profile.full_name} διαγράφηκε.`
-    );
-  };
-
-  const updateProfile = (profile, changes, text) =>
-    runAction(supabase.from('profiles').update(changes).eq('id', profile.id), text);
-
-  // Αλλαγή επιχείρησης: τα καταστήματα της παλιάς δεν ισχύουν πια
-  const changeCompany = (profile, companyId) =>
-    runAction(
-      supabase
-        .from('profiles')
-        .update({ company_id: companyId || null })
-        .eq('id', profile.id)
-        .then((res) => (res.error ? res : saveStoreAccess(profile.id, []))),
-      `Ο ${profile.full_name} συνδέθηκε με: ${companyName(companyId || null)} (όλα τα καταστήματα).`
-    );
-
-  const startEditingAccess = (profile) => {
-    const current = accessOf(profile.id);
-    setEditingAccessId(profile.id);
-    setAccessDraft({ mode: current.length ? 'specific' : 'all', store_codes: current });
-  };
-
-  const saveAccess = async (profile) => {
-    if (accessDraft.mode === 'specific' && accessDraft.store_codes.length === 0) {
+  // Διαγραφή: μόνο επιχείρηση χωρίς καταστήματα (για να μη χαθούν δεδομένα κατά λάθος)
+  const deleteCompany = async (company) => {
+    const count = storeCount(company.id);
+    if (count > 0) {
       await runAction(
-        Promise.resolve({ error: { friendly: true, message: 'Επιλέξτε τουλάχιστον ένα κατάστημα, ή «Όλα τα καταστήματα».' } }),
+        fail(`Η «${company.name}» έχει ${count} καταστήματα. Μεταφέρετέ τα σε άλλη επιχείρηση ή σβήστε τα πρώτα.`),
         ''
       );
       return;
     }
-    const ok = await runAction(
-      saveStoreAccess(profile.id, accessDraft.mode === 'all' ? [] : accessDraft.store_codes),
-      `Η πρόσβαση του ${profile.full_name} ενημερώθηκε.`
+    if (!window.confirm(`Οριστική διαγραφή της επιχείρησης «${company.name}» και της σύνδεσής της;`)) return;
+    if (company.account_id) {
+      const result = await callManageUsers({ action: 'delete', user_id: company.account_id });
+      if (result.error) {
+        await runAction(Promise.resolve(result), '');
+        return;
+      }
+    }
+    if (companyFilter === company.id) onSelectCompany('');
+    await runAction(
+      supabase.from('companies').delete().eq('id', company.id),
+      `Η επιχείρηση «${company.name}» διαγράφηκε.`
     );
-    if (ok) setEditingAccessId(null);
   };
 
-  const accountStores = storesOf(account.company_id);
+  // --- Λοιποί λογαριασμοί (π.χ. διαχειριστές) ---
+  const updateProfile = (profile, changes, text) =>
+    runAction(supabase.from('profiles').update(changes).eq('id', profile.id), text);
+
+  const resetProfilePassword = async (profile) => {
+    const ok = await runAction(
+      callManageUsers({ action: 'reset_password', user_id: profile.id, password: newPassword }),
+      `Ο κωδικός πρόσβασης του ${profile.full_name} άλλαξε σε: ${newPassword}`
+    );
+    if (ok) setResettingProfileId(null);
+  };
+
+  const deleteProfile = (profile) => {
+    if (!window.confirm(`Οριστική διαγραφή του λογαριασμού «${profile.full_name}»; Δεν θα μπορεί πια να συνδεθεί.`)) return;
+    runAction(callManageUsers({ action: 'delete', user_id: profile.id }), `Ο λογαριασμός ${profile.full_name} διαγράφηκε.`);
+  };
+
+  const term = search.trim().toLowerCase();
+  const visibleCompanies = companies.filter(
+    (c) => !term || `${c.name} ${c.client_code || ''}`.toLowerCase().includes(term)
+  );
 
   return (
     <div className="ad-stack">
-      {/* ---------- Νέος λογαριασμός πελάτη ---------- */}
+      {/* ---------- Νέος πελάτης ---------- */}
       <div className="ad-card">
-        <h3>Νέος Λογαριασμός Πελάτη</h3>
+        <h3>Νέος Πελάτης</h3>
         <p className="ad-hint">
-          Ο πελάτης συνδέεται με τον <strong>Κωδικό Πελάτη</strong> και τον <strong>κωδικό πρόσβασης</strong> που ορίζετε εδώ.
-          Διαλέξτε πρώτα την επιχείρηση και μετά αν θα βλέπει όλα τα καταστήματά της ή μόνο κάποια
-          (π.χ. ο υπεύθυνος ενός καταστήματος).
+          Φτιάχνει την επιχείρηση και τη σύνδεσή της μαζί. Ο πελάτης μπαίνει στο portal με τον
+          <strong> Κωδικό Πελάτη</strong> και τον <strong>κωδικό πρόσβασης</strong>, και βλέπει όλα τα καταστήματα
+          που θα προσθέσετε μετά στην επιχείρηση (καρτέλα «Καταστήματα»).
         </p>
-        <form className="ad-form" onSubmit={createAccount}>
-          <label>1. Επιχείρηση *
-            <select
+        <form className="ad-form" onSubmit={createClient}>
+          <label>Όνομα επιχείρησης *
+            <input
               required
-              value={account.company_id}
-              onChange={(e) => setAccount({ ...account, company_id: e.target.value, mode: 'all', store_codes: [] })}
-            >
-              <option value="">— Επιλέξτε επιχείρηση —</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>{c.name} ({storesOf(c.id).length} καταστήματα)</option>
-              ))}
-            </select>
+              placeholder="π.χ. Σούπερ Μάρκετ Παπαδάκης Α.Ε."
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
           </label>
           <label>Κωδικός Πελάτη *
             <input
               required
               placeholder="π.χ. ALF-1001"
-              value={account.code}
-              onChange={(e) => setAccount({ ...account, code: e.target.value.toUpperCase().replace(/\s/g, '') })}
+              value={form.code}
+              onChange={(e) => setForm({ ...form, code: cleanCode(e.target.value) })}
             />
           </label>
-          <label>Όνομα (εμφανίζεται στο μενού)
-            <input
-              placeholder="π.χ. Γιώργος Παπαδάκης"
-              value={account.full_name}
-              onChange={(e) => setAccount({ ...account, full_name: e.target.value })}
-            />
-          </label>
-
-          <div className="ad-span-full">
-            <div className="ad-field-label">2. Καταστήματα που θα βλέπει</div>
-            {account.company_id ? (
-              <StoreAccessEditor
-                stores={accountStores}
-                mode={account.mode}
-                selected={account.store_codes}
-                onModeChange={(mode) => setAccount({ ...account, mode })}
-                onSelectedChange={(store_codes) => setAccount({ ...account, store_codes })}
-              />
-            ) : (
-              <div className="ad-hint" style={{ margin: 0 }}>Διαλέξτε πρώτα επιχείρηση.</div>
-            )}
-          </div>
-
-          <label className="ad-span-2">3. Κωδικός πρόσβασης * (τουλάχιστον 8 χαρακτήρες)
+          <label>Κωδικός πρόσβασης * (τουλάχιστον 8 χαρακτήρες)
             <div className="ad-password-row">
               <input
                 required
                 minLength={8}
-                value={account.password}
-                onChange={(e) => setAccount({ ...account, password: e.target.value })}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
               />
-              <button type="button" className="ad-button small ghost" onClick={() => setAccount({ ...account, password: generatePassword() })}>
+              <button type="button" className="ad-button small ghost" onClick={() => setForm({ ...form, password: generatePassword() })}>
                 Δημιουργία
               </button>
             </div>
           </label>
           <div className="ad-form-actions">
-            <span className="ad-hint">Δεν υπάρχει η επιχείρηση; Φτιάξτε την πρώτα στο «Επιχειρήσεις-Πελάτες» παρακάτω.</span>
+            <span />
             <button type="submit" className="ad-button" disabled={isCreating}>
-              <Plus size={16} /> {isCreating ? 'Δημιουργία...' : 'Δημιουργία Λογαριασμού'}
+              <Plus size={16} /> {isCreating ? 'Δημιουργία...' : 'Δημιουργία Πελάτη'}
             </button>
           </div>
         </form>
 
-        {createdAccount && (
+        {createdClient && (
           <div className="ad-credentials">
             <div>
-              <strong>Στοιχεία σύνδεσης για τον πελάτη ({createdAccount.company})</strong>
-              <div>Κωδικός Πελάτη: <code>{createdAccount.code}</code></div>
-              <div>Κωδικός πρόσβασης: <code>{createdAccount.password}</code></div>
-              <div className="ad-muted">Πρόσβαση: {createdAccount.access}</div>
+              <strong>Στοιχεία σύνδεσης για «{createdClient.name}»</strong>
+              <div>Κωδικός Πελάτη: <code>{createdClient.code}</code></div>
+              <div>Κωδικός πρόσβασης: <code>{createdClient.password}</code></div>
               <small>Σημειώστε τα τώρα: ο κωδικός πρόσβασης δεν θα ξαναεμφανιστεί.</small>
             </div>
             <div className="ad-actions">
@@ -566,12 +512,12 @@ function ClientsTab({
                 type="button"
                 className="ad-button small"
                 onClick={() => navigator.clipboard?.writeText(
-                  `Κωδικός Πελάτη: ${createdAccount.code}\nΚωδικός πρόσβασης: ${createdAccount.password}`
+                  `Κωδικός Πελάτη: ${createdClient.code}\nΚωδικός πρόσβασης: ${createdClient.password}`
                 )}
               >
                 Αντιγραφή
               </button>
-              <button type="button" className="ad-button small ghost" onClick={() => setCreatedAccount(null)}>
+              <button type="button" className="ad-button small ghost" onClick={() => setCreatedClient(null)}>
                 <X size={14} />
               </button>
             </div>
@@ -579,58 +525,131 @@ function ClientsTab({
         )}
       </div>
 
-      {/* ---------- Επιχειρήσεις ---------- */}
+      {/* ---------- Πελάτες ---------- */}
       <div className="ad-card">
-        <h3>Επιχειρήσεις-Πελάτες</h3>
-        <form className="ad-inline-form" onSubmit={addCompany}>
-          <input
-            type="text"
-            placeholder="Όνομα νέας επιχείρησης"
-            value={newCompany}
-            onChange={(e) => setNewCompany(e.target.value)}
-          />
-          <button type="submit" className="ad-button"><Plus size={16} /> Προσθήκη</button>
-        </form>
+        <div className="ad-card-head">
+          <h3>Πελάτες ({companies.length})</h3>
+          <div className="ad-search-box">
+            <Search size={14} />
+            <input placeholder="Αναζήτηση ονόματος ή Κωδικού Πελάτη..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+        </div>
         <p className="ad-hint">Πατήστε σε μια επιχείρηση για να δείτε μόνο τα δικά της σε όλες τις καρτέλες.</p>
         <div className="ad-table-wrap">
           <table className="ad-table">
             <thead>
-              <tr><th>Επιχείρηση</th><th className="num">Καταστήματα</th><th className="num">Λογαριασμοί</th></tr>
+              <tr>
+                <th>Κωδικός Πελάτη</th><th>Επιχείρηση</th><th className="num">Καταστήματα</th><th>Σύνδεση</th><th />
+              </tr>
             </thead>
             <tbody>
-              {companies.map((company) => (
-                <tr
-                  key={company.id}
-                  className={companyFilter === company.id ? 'ad-row-selected ad-clickable' : 'ad-clickable'}
-                  onClick={() => onSelectCompany(companyFilter === company.id ? '' : company.id)}
-                >
-                  <td><strong>{company.name}</strong></td>
-                  <td className="num">{storesOf(company.id).length}</td>
-                  <td className="num">{allProfiles.filter((p) => p.company_id === company.id).length}</td>
-                </tr>
-              ))}
-              {companies.length === 0 && (
-                <tr><td colSpan="3" className="ad-muted">Δεν υπάρχουν επιχειρήσεις ακόμα.</td></tr>
+              {visibleCompanies.map((company) => {
+                const isOpen = openRow?.id === company.id;
+                const selected = companyFilter === company.id;
+                return (
+                  <Fragment key={company.id}>
+                    <tr className={selected ? 'ad-row-selected ad-clickable' : 'ad-clickable'} onClick={() => onSelectCompany(selected ? '' : company.id)}>
+                      <td>{company.client_code ? <code className="ad-code">{company.client_code}</code> : <span className="ad-muted">—</span>}</td>
+                      <td><strong>{company.name}</strong></td>
+                      <td className="num">{storeCount(company.id)}</td>
+                      <td>
+                        {company.account_id
+                          ? <span className="ad-login-ok"><Check size={13} /> Ενεργή</span>
+                          : <span className="ad-muted">Χωρίς σύνδεση</span>}
+                      </td>
+                      <td className="ad-actions" onClick={(e) => e.stopPropagation()}>
+                        {company.account_id ? (
+                          <button type="button" className="ad-button small ghost" onClick={() => openAction(company, 'password')}>
+                            Κωδικός πρόσβασης
+                          </button>
+                        ) : (
+                          <button type="button" className="ad-button small" onClick={() => openAction(company, 'login')}>
+                            <Plus size={14} /> Δημιουργία σύνδεσης
+                          </button>
+                        )}
+                        <button type="button" className="ad-button small ghost" onClick={() => openAction(company, 'rename')}>
+                          Μετονομασία
+                        </button>
+                        <button type="button" className="ad-icon-button" title="Διαγραφή επιχείρησης" onClick={() => deleteCompany(company)}>
+                          <Trash2 size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="ad-expand-row">
+                        <td colSpan="5">
+                          {openRow.mode === 'password' && (
+                            <div className="ad-password-row">
+                              <span className="ad-hint" style={{ margin: 0 }}>Νέος κωδικός πρόσβασης για {company.client_code}:</span>
+                              <input value={draft.password} minLength={8} onChange={(e) => setDraft({ ...draft, password: e.target.value })} />
+                              <button type="button" className="ad-button small" onClick={() => resetCompanyPassword(company)}>
+                                <Check size={14} /> Αλλαγή
+                              </button>
+                              <button type="button" className="ad-button small ghost" onClick={() => setOpenRow(null)}>Άκυρο</button>
+                            </div>
+                          )}
+                          {openRow.mode === 'rename' && (
+                            <div className="ad-password-row">
+                              <span className="ad-hint" style={{ margin: 0 }}>Νέο όνομα:</span>
+                              <input value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} />
+                              <button type="button" className="ad-button small" onClick={() => renameCompany(company)}>
+                                <Check size={14} /> Αποθήκευση
+                              </button>
+                              <button type="button" className="ad-button small ghost" onClick={() => setOpenRow(null)}>Άκυρο</button>
+                            </div>
+                          )}
+                          {openRow.mode === 'login' && (
+                            <div className="ad-form ad-form-compact">
+                              <label>Κωδικός Πελάτη *
+                                <input
+                                  placeholder="π.χ. ALF-1001"
+                                  value={draft.code}
+                                  onChange={(e) => setDraft({ ...draft, code: cleanCode(e.target.value) })}
+                                />
+                              </label>
+                              <label className="ad-span-2">Κωδικός πρόσβασης *
+                                <input value={draft.password} minLength={8} onChange={(e) => setDraft({ ...draft, password: e.target.value })} />
+                              </label>
+                              <div className="ad-form-actions">
+                                <span />
+                                <div className="ad-actions">
+                                  <button type="button" className="ad-button small ghost" onClick={() => setOpenRow(null)}>Άκυρο</button>
+                                  <button type="button" className="ad-button small" onClick={() => createLogin(company)}>
+                                    <Check size={14} /> Δημιουργία σύνδεσης
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+              {visibleCompanies.length === 0 && (
+                <tr><td colSpan="5" className="ad-muted">Δεν βρέθηκαν πελάτες.</td></tr>
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* ---------- Λογαριασμοί ---------- */}
+      {/* ---------- Όλοι οι λογαριασμοί σύνδεσης ---------- */}
       <div className="ad-card">
-        <h3>Λογαριασμοί {companyFilter ? `– ${companyName(companyFilter)}` : 'Χρηστών'} ({profiles.length})</h3>
+        <h3>Λογαριασμοί σύνδεσης ({allProfiles.length})</h3>
+        <p className="ad-hint">
+          Όλοι οι λογαριασμοί που μπαίνουν στο portal. Εδώ ορίζετε π.χ. νέο διαχειριστή ή σβήνετε παλιούς δοκιμαστικούς λογαριασμούς.
+        </p>
         <div className="ad-table-wrap">
           <table className="ad-table">
             <thead>
-              <tr><th>Χρήστης</th><th>Ρόλος</th><th>Επιχείρηση</th><th>Καταστήματα</th><th /></tr>
+              <tr><th>Λογαριασμός</th><th>Ρόλος</th><th>Επιχείρηση</th><th /></tr>
             </thead>
             <tbody>
-              {profiles.map((profile) => {
+              {allProfiles.map((profile) => {
                 const isMe = profile.id === currentUserId;
-                const isResetting = resettingId === profile.id;
-                const isEditingAccess = editingAccessId === profile.id;
-                const access = accessOf(profile.id);
+                const isResetting = resettingProfileId === profile.id;
                 return (
                   <Fragment key={profile.id}>
                     <tr>
@@ -659,26 +678,19 @@ function ClientsTab({
                         {profile.role === 'admin' ? (
                           <span className="ad-muted">Όλες</span>
                         ) : (
-                          <select value={profile.company_id || ''} onChange={(e) => changeCompany(profile, e.target.value)}>
+                          <select
+                            value={profile.company_id || ''}
+                            onChange={(e) =>
+                              updateProfile(
+                                profile,
+                                { company_id: e.target.value || null },
+                                `Ο ${profile.full_name} συνδέθηκε με: ${companyName(e.target.value || null)}.`
+                              )
+                            }
+                          >
                             <option value="">— Χωρίς επιχείρηση —</option>
                             {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                           </select>
-                        )}
-                      </td>
-                      <td>
-                        {profile.role === 'admin' ? (
-                          <span className="ad-muted">Όλα</span>
-                        ) : !profile.company_id ? (
-                          <span className="ad-muted">—</span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="ad-access-button"
-                            onClick={() => (isEditingAccess ? setEditingAccessId(null) : startEditingAccess(profile))}
-                            title="Αλλαγή καταστημάτων"
-                          >
-                            {access.length ? `${access.length} καταστήματα` : 'Όλα'} ▾
-                          </button>
                         )}
                       </td>
                       <td className="ad-actions">
@@ -687,48 +699,27 @@ function ClientsTab({
                             <button
                               type="button"
                               className="ad-button small ghost"
-                              title="Νέος κωδικός πρόσβασης"
-                              onClick={() => { setResettingId(isResetting ? null : profile.id); setNewPassword(generatePassword()); }}
+                              onClick={() => { setResettingProfileId(isResetting ? null : profile.id); setNewPassword(generatePassword()); }}
                             >
                               Κωδικός
                             </button>
-                            <button type="button" className="ad-icon-button" title="Διαγραφή λογαριασμού" onClick={() => deleteAccount(profile)}>
+                            <button type="button" className="ad-icon-button" title="Διαγραφή λογαριασμού" onClick={() => deleteProfile(profile)}>
                               <Trash2 size={15} />
                             </button>
                           </>
                         )}
                       </td>
                     </tr>
-                    {isEditingAccess && (
-                      <tr className="ad-expand-row">
-                        <td colSpan="5">
-                          <div className="ad-field-label">Καταστήματα που βλέπει ο {profile.full_name}</div>
-                          <StoreAccessEditor
-                            stores={storesOf(profile.company_id)}
-                            mode={accessDraft.mode}
-                            selected={accessDraft.store_codes}
-                            onModeChange={(mode) => setAccessDraft({ ...accessDraft, mode })}
-                            onSelectedChange={(store_codes) => setAccessDraft({ ...accessDraft, store_codes })}
-                          />
-                          <div className="ad-actions" style={{ marginTop: 10 }}>
-                            <button type="button" className="ad-button small ghost" onClick={() => setEditingAccessId(null)}>Άκυρο</button>
-                            <button type="button" className="ad-button small" onClick={() => saveAccess(profile)}>
-                              <Check size={14} /> Αποθήκευση
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
                     {isResetting && (
                       <tr className="ad-expand-row">
-                        <td colSpan="5">
+                        <td colSpan="4">
                           <div className="ad-password-row">
                             <span className="ad-hint" style={{ margin: 0 }}>Νέος κωδικός:</span>
                             <input value={newPassword} minLength={8} onChange={(e) => setNewPassword(e.target.value)} />
-                            <button type="button" className="ad-button small" onClick={() => resetPassword(profile)}>
+                            <button type="button" className="ad-button small" onClick={() => resetProfilePassword(profile)}>
                               <Check size={14} /> Αλλαγή
                             </button>
-                            <button type="button" className="ad-button small ghost" onClick={() => setResettingId(null)}>Άκυρο</button>
+                            <button type="button" className="ad-button small ghost" onClick={() => setResettingProfileId(null)}>Άκυρο</button>
                           </div>
                         </td>
                       </tr>
@@ -736,9 +727,6 @@ function ClientsTab({
                   </Fragment>
                 );
               })}
-              {profiles.length === 0 && (
-                <tr><td colSpan="5" className="ad-muted">Δεν υπάρχουν λογαριασμοί για αυτή την επιχείρηση.</td></tr>
-              )}
             </tbody>
           </table>
         </div>
@@ -1327,6 +1315,132 @@ function EventsTab({ companies, stores, recentEvents, storeByCode, runAction, co
               })}
               {shownEvents.length === 0 && (
                 <tr><td colSpan="6" className="ad-muted">Δεν υπάρχουν συμβάντα.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================================
+// 5. Τεχνικοί
+// =====================================================================
+const EMPTY_TECHNICIAN = { full_name: '', phone: '', email: '' };
+
+function TechniciansTab({ technicians, stores, runAction }) {
+  const [form, setForm] = useState(EMPTY_TECHNICIAN);
+  const [editingId, setEditingId] = useState(null);
+  const [draft, setDraft] = useState(EMPTY_TECHNICIAN);
+
+  const storesOf = (id) => stores.filter((s) => s.technician_id === id);
+
+  const clean = (t) => ({
+    full_name: t.full_name.trim(),
+    phone: t.phone.trim() || null,
+    email: t.email.trim() || null,
+  });
+
+  const addTechnician = async (e) => {
+    e.preventDefault();
+    const ok = await runAction(
+      supabase.from('technicians').insert(clean(form)),
+      `Ο τεχνικός ${form.full_name.trim()} προστέθηκε.`
+    );
+    if (ok) setForm(EMPTY_TECHNICIAN);
+  };
+
+  const startEditing = (technician) => {
+    setEditingId(technician.id);
+    setDraft({ full_name: technician.full_name || '', phone: technician.phone || '', email: technician.email || '' });
+  };
+
+  const saveTechnician = async (technician) => {
+    if (!draft.full_name.trim()) return;
+    const ok = await runAction(
+      supabase.from('technicians').update(clean(draft)).eq('id', technician.id),
+      `Τα στοιχεία του ${draft.full_name.trim()} ενημερώθηκαν.`
+    );
+    if (ok) setEditingId(null);
+  };
+
+  const deleteTechnician = (technician) => {
+    const count = storesOf(technician.id).length;
+    const warning = count
+      ? `\n\nΕίναι υπεύθυνος σε ${count} καταστήματα: θα μείνουν χωρίς τεχνικό μέχρι να ορίσετε άλλον.`
+      : '';
+    if (!window.confirm(`Διαγραφή του τεχνικού «${technician.full_name}»;${warning}`)) return;
+    runAction(
+      supabase.from('technicians').delete().eq('id', technician.id),
+      `Ο τεχνικός ${technician.full_name} διαγράφηκε.`
+    );
+  };
+
+  return (
+    <div className="ad-stack">
+      <div className="ad-card">
+        <h3>Νέος Τεχνικός</h3>
+        <p className="ad-hint">
+          Οι τεχνικοί εμφανίζονται στις επιλογές «Τεχνικός» των καταστημάτων και των επισκέψεων.
+          Ο πελάτης βλέπει όνομα και τηλέφωνο του υπεύθυνου τεχνικού στις Λεπτομέρειες καταστήματος.
+        </p>
+        <form className="ad-form" onSubmit={addTechnician}>
+          <label>Ονοματεπώνυμο *
+            <input required placeholder="π.χ. Γιάννης Παπαδόπουλος" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+          </label>
+          <label>Τηλέφωνο
+            <input type="tel" placeholder="π.χ. 698 123 4567" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          </label>
+          <label>Email
+            <input type="email" placeholder="π.χ. g.papadopoulos@alfazer.gr" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          </label>
+          <div className="ad-form-actions">
+            <span />
+            <button type="submit" className="ad-button"><Plus size={16} /> Προσθήκη Τεχνικού</button>
+          </div>
+        </form>
+      </div>
+
+      <div className="ad-card">
+        <h3>Τεχνικοί ({technicians.length})</h3>
+        <div className="ad-table-wrap">
+          <table className="ad-table">
+            <thead>
+              <tr><th>Ονοματεπώνυμο</th><th>Τηλέφωνο</th><th>Email</th><th className="num">Καταστήματα</th><th /></tr>
+            </thead>
+            <tbody>
+              {technicians.map((technician) =>
+                editingId === technician.id ? (
+                  <tr key={technician.id} className="ad-expand-row">
+                    <td><input value={draft.full_name} onChange={(e) => setDraft({ ...draft, full_name: e.target.value })} /></td>
+                    <td><input type="tel" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} /></td>
+                    <td><input type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} /></td>
+                    <td className="num">{storesOf(technician.id).length}</td>
+                    <td className="ad-actions">
+                      <button type="button" className="ad-button small ghost" onClick={() => setEditingId(null)}>Άκυρο</button>
+                      <button type="button" className="ad-button small" onClick={() => saveTechnician(technician)}>
+                        <Check size={14} /> Αποθήκευση
+                      </button>
+                    </td>
+                  </tr>
+                ) : (
+                  <tr key={technician.id}>
+                    <td><strong>{technician.full_name}</strong></td>
+                    <td>{technician.phone || <span className="ad-muted">—</span>}</td>
+                    <td>{technician.email || <span className="ad-muted">—</span>}</td>
+                    <td className="num">{storesOf(technician.id).length}</td>
+                    <td className="ad-actions">
+                      <button type="button" className="ad-button small ghost" onClick={() => startEditing(technician)}>Επεξεργασία</button>
+                      <button type="button" className="ad-icon-button" title="Διαγραφή τεχνικού" onClick={() => deleteTechnician(technician)}>
+                        <Trash2 size={15} />
+                      </button>
+                    </td>
+                  </tr>
+                )
+              )}
+              {technicians.length === 0 && (
+                <tr><td colSpan="5" className="ad-muted">Δεν υπάρχουν τεχνικοί ακόμα. Προσθέστε τον πρώτο παραπάνω.</td></tr>
               )}
             </tbody>
           </table>
