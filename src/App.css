@@ -742,3 +742,25 @@ html, body {
 @media (max-width: 420px) {
   .kpi-container .kpi-card span { font-size: 12px !important; }
 }
+
+/* Κωδικός Πελάτη / κατάσταση σύνδεσης στον πίνακα πελατών */
+.ad-code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0b2240;
+  background: #eef2f8;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.ad-login-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #188038;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
