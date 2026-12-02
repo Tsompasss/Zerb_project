@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Store, AlertCircle, CalendarClock, ShieldCheck, Search, ChevronDown, Filter, Maximize2 } from 'lucide-react';
+import { Store, AlertCircle, CalendarClock, ShieldCheck, Maximize2 } from 'lucide-react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { supabase } from './supabaseClient'; 
+import { Link } from 'react-router-dom';
+import { supabase } from './supabaseClient';
+import StoreFilters, { applyStoreFilters, EMPTY_FILTERS } from './StoreFilters';
 
 // Προσαρμοσμένα εικονίδια
 const createDotIcon = (color) => L.divIcon({
@@ -24,6 +26,8 @@ function Dashboard() {
   const [stores, setStores] = useState([]);
   const [events, setEvents] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [upcomingVisits, setUpcomingVisits] = useState(null);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
 
   // -- Fetch Δεδομένων --
   useEffect(() => {
@@ -36,19 +40,36 @@ function Dashboard() {
       const { data: eventsData, error: eventsError } = await supabase
         .from('events')
         .select('*')
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(50);
       if (!eventsError) setEvents(eventsData || []);
+
+      // 3. Πόσες επισκέψεις είναι προγραμματισμένες τις επόμενες 7 ημέρες
+      const now = new Date();
+      const inSevenDays = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const { count, error: visitsError } = await supabase
+        .from('visits')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'Προγραμματισμένη')
+        .gte('scheduled_at', now.toISOString())
+        .lte('scheduled_at', inSevenDays.toISOString());
+      if (!visitsError) setUpcomingVisits(count ?? 0);
 
       setIsLoading(false);
     }
     fetchData();
   }, []);
 
+  // -- Φίλτρα: όλα τα νούμερα, ο χάρτης και οι λίστες δείχνουν μόνο τα επιλεγμένα καταστήματα --
+  const filteredStores = applyStoreFilters(stores, filters);
+  const filteredCodes = new Set(filteredStores.map(s => s.code));
+  const filteredEvents = events.filter(e => filteredCodes.has(e.store_code));
+
   // -- Υπολογισμοί Στατιστικών --
-  const totalStores = stores.length;
-  const criticalStores = stores.filter(s => s.status === 'Κρίσιμο');
-  const warningStores = stores.filter(s => s.status === 'Προσοχή');
-  const healthyStores = stores.filter(s => s.status === 'Υγιές');
+  const totalStores = filteredStores.length;
+  const criticalStores = filteredStores.filter(s => s.status === 'Κρίσιμο');
+  const warningStores = filteredStores.filter(s => s.status === 'Προσοχή');
+  const healthyStores = filteredStores.filter(s => s.status === 'Υγιές');
   
   const issuesCount = criticalStores.length + warningStores.length;
   const issuesPercentage = totalStores > 0 ? ((issuesCount / totalStores) * 100).toFixed(1) : 0;
@@ -64,7 +85,7 @@ function Dashboard() {
     <div className="dashboard-content" style={{ width: '100%', maxWidth: '1600px', margin: '0 auto' }}>
       
       {/* Επικεφαλίδα */}
-      <div className="dashboard-header" style={{ marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="dashboard-header dash-header" style={{ marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h1 style={{ margin: '0 0 8px 0', color: '#1a2b4c' }}>Επισκόπηση Δικτύου</h1>
           <p style={{ margin: 0, color: '#6b778c' }}>Παρακολουθήστε όλα τα καταστήματά σας σε πραγματικό χρόνο.</p>
@@ -100,7 +121,7 @@ function Dashboard() {
             <CalendarClock size={24} />
             <span style={{ fontWeight: 600, fontSize: '14px', color: '#1a2b4c' }}>Επόμενες Επισκέψεις</span>
           </div>
-          <h2 style={{ fontSize: '28px', margin: '5px 0', color: '#1a2b4c' }}>23</h2> 
+          <h2 style={{ fontSize: '28px', margin: '5px 0', color: '#1a2b4c' }}>{isLoading ? '...' : (upcomingVisits ?? '–')}</h2>
           <small style={{ color: '#6b778c' }}>τις επόμενες 7 ημέρες</small>
         </div>
 
@@ -115,33 +136,19 @@ function Dashboard() {
       </div>
 
       {/* Φίλτρα */}
-      <div style={{ display: 'flex', gap: '15px', marginBottom: '20px', background: 'white', padding: '10px 20px', borderRadius: '8px', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderRight: '1px solid #eee', paddingRight: '15px', flex: 1, minWidth: '200px' }}>
-          <Search size={18} color="#6b778c" />
-          <input type="text" placeholder="Αναζήτηση καταστήματος..." style={{ border: 'none', outline: 'none', width: '100%', fontSize: '14px' }} />
-        </div>
-        
-        {['Περιφέρεια', 'Κατάσταση', 'Τύπος Υπηρεσίας'].map((filter, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '15px', borderRight: '1px solid #eee', paddingRight: '15px', cursor: 'pointer' }}>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: '11px', color: '#6b778c' }}>{filter}</span>
-              <span style={{ fontSize: '14px', fontWeight: 500, color: '#1a2b4c' }}>Όλες</span>
-            </div>
-            <ChevronDown size={16} color="#6b778c" />
-          </div>
-        ))}
-        
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1a2b4c', fontWeight: 500, fontSize: '14px', cursor: 'pointer', paddingLeft: '10px' }}>
-          <Filter size={16} /> Περισσότερα φίλτρα
-        </div>
-      </div>
+      <StoreFilters
+        stores={stores}
+        filters={filters}
+        onChange={setFilters}
+        resultCount={filteredStores.length}
+      />
 
       {/* Grid: Χάρτης & Λίστες */}
       <div className="content-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '24px' }}>
         
         {/* Αριστερή Στήλη: Χάρτης */}
         <div className="left-column" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ background: 'white', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', height: '600px', width: '100%', position: 'relative' }}>
+          <div className="dash-map" style={{ background: 'white', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', height: '600px', width: '100%', position: 'relative' }}>
             
             <MapContainer center={centerOfGreece} zoom={6} style={{ height: '100%', width: '100%', zIndex: 0 }}>
               <TileLayer
@@ -149,18 +156,21 @@ function Dashboard() {
                 attribution='&copy; OpenStreetMap contributors'
               />
               
-              {!isLoading && stores.map((store) => (
+              {!isLoading && filteredStores.filter(s => s.lat != null && s.lng != null).map((store) => (
                 <Marker key={store.id} position={[store.lat, store.lng]} icon={getMarkerIcon(store.status)}>
                   <Popup>
                     <strong>{store.code}</strong> - {store.name} <br/>
-                    Κατάσταση: <strong>{store.status}</strong>
+                    Κατάσταση: <strong>{store.status}</strong><br/>
+                    <Link to={`/stores/${String(store.code).replace('#', '')}`} style={{ color: '#007a7a', fontWeight: 600 }}>
+                      Λεπτομέρειες &rarr;
+                    </Link>
                   </Popup>
                 </Marker>
               ))}
             </MapContainer>
 
             {/* Υπόμνημα (Legend) */}
-            <div style={{ position: 'absolute', bottom: '20px', left: '20px', backgroundColor: 'white', padding: '16px', borderRadius: '8px', boxShadow: '0 2px 10px rgba(0,0,0,0.15)', zIndex: 1000, minWidth: '240px' }}>
+            <div className="dash-legend" style={{ position: 'absolute', bottom: '20px', left: '20px', backgroundColor: 'white', padding: '16px', borderRadius: '8px', boxShadow: '0 2px 10px rgba(0,0,0,0.15)', zIndex: 1000, minWidth: '240px' }}>
               <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px', fontSize: '14px', color: '#4a5568', fontWeight: 500 }}>
                 <div style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: '#188038', marginRight: '12px' }}></div> 
                 Υγιή Καταστήματα 
@@ -177,9 +187,9 @@ function Dashboard() {
                 <span style={{ marginLeft: 'auto', fontWeight: 600, color: '#1a2b4c' }}>{criticalStores.length}</span>
               </div>
             </div>
-            <div style={{ position: 'absolute', bottom: '20px', right: '20px', backgroundColor: 'white', padding: '10px 15px', borderRadius: '8px', boxShadow: '0 2px 10px rgba(0,0,0,0.1)', zIndex: 1000, display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: '#1a2b4c' }}>
+            <Link to="/map" className="dash-map-link" style={{ position: 'absolute', bottom: '20px', right: '20px', backgroundColor: 'white', padding: '10px 15px', borderRadius: '8px', boxShadow: '0 2px 10px rgba(0,0,0,0.1)', zIndex: 1000, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, color: '#1a2b4c', textDecoration: 'none' }}>
               Προβολή πλήρους χάρτη <Maximize2 size={14} />
-            </div>
+            </Link>
           </div>
         </div>
 
@@ -189,7 +199,7 @@ function Dashboard() {
           <div className="list-box" style={{ background: 'white', padding: '24px', borderRadius: '8px', boxShadow: '0 1px 4px rgba(0,0,0,0.05)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
               <h3 style={{ margin: 0, fontSize: '16px', color: '#1a2b4c' }}>Καταστήματα με Θέμα</h3>
-              <a href="#" style={{ fontSize: '13px', color: '#007a7a', textDecoration: 'none', fontWeight: 500 }}>Προβολή όλων &rarr;</a>
+              <Link to="/stores" style={{ fontSize: '13px', color: '#007a7a', textDecoration: 'none', fontWeight: 500 }}>Προβολή όλων &rarr;</Link>
             </div>
             
             <table style={{ width: '100%', fontSize: '13px', borderCollapse: 'collapse' }}>
@@ -222,15 +232,15 @@ function Dashboard() {
           <div className="list-box" style={{ background: 'white', padding: '24px', borderRadius: '8px', boxShadow: '0 1px 4px rgba(0,0,0,0.05)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
               <h3 style={{ margin: 0, fontSize: '16px', color: '#1a2b4c' }}>Πρόσφατα Συμβάντα</h3>
-              <a href="#" style={{ fontSize: '13px', color: '#007a7a', textDecoration: 'none', fontWeight: 500 }}>Προβολή όλων &rarr;</a>
+              <Link to="/risk" style={{ fontSize: '13px', color: '#007a7a', textDecoration: 'none', fontWeight: 500 }}>Προβολή όλων &rarr;</Link>
             </div>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontSize: '13px' }}>
               {isLoading ? (
                 <li style={{ padding: '12px 0' }}>Φόρτωση συμβάντων...</li>
-              ) : events.length === 0 ? (
+              ) : filteredEvents.length === 0 ? (
                 <li style={{ padding: '12px 0', color: '#6b778c' }}>Κανένα πρόσφατο συμβάν.</li>
               ) : (
-                events.map((event) => {
+                filteredEvents.slice(0, 5).map((event) => {
                   // Βρίσκουμε το όνομα του καταστήματος για να το δείξουμε
                   const storeInfo = stores.find(s => s.code === event.store_code);
                   

@@ -1,0 +1,121 @@
+/* Footer — ίδια χρώματα με το alfazer.gr (navy-900, fog, brand-300) */
+
+.site-footer {
+  background: #000d2e;
+  color: #a3b3d1;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.site-footer a {
+  color: #a3b3d1;
+  text-decoration: none;
+}
+
+.site-footer a:hover { color: #ffffff; }
+
+.site-footer-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  gap: 42px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 52px 24px 40px;
+  box-sizing: border-box;
+}
+
+.site-footer-logo {
+  width: 190px;
+  height: auto;
+  display: block;
+}
+
+.site-footer-about {
+  margin: 1.1rem 0 0;
+  max-width: 30ch;
+  line-height: 1.7;
+}
+
+.site-footer-heading {
+  margin: 0 0 1.2rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.site-footer-list,
+.site-footer-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.site-footer-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 0.95rem;
+}
+
+.site-footer-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #8fb4e6;
+}
+
+.site-footer-links li { margin-bottom: 0.7rem; }
+
+.site-footer-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 18px 24px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: #8494b8;
+}
+
+.site-footer-bottom a { color: #8494b8; }
+
+/* Μέσα στο portal: απλώνεται σε όλο το πλάτος του κεντρικού χώρου,
+   και κάθεται στο κάτω μέρος ακόμα κι όταν η σελίδα είναι μικρή */
+.main-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content > .site-footer {
+  margin: 40px -30px -30px;
+}
+
+.page-body { flex: 1 0 auto; }
+
+/* Σελίδα σύνδεσης: footer κάτω από την κάρτα */
+.login-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.login-page .login-container {
+  flex: 1 0 auto;
+  height: auto;
+  min-height: 560px;
+  padding: 40px 16px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .site-footer-grid {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 32px;
+    padding: 40px 20px 28px;
+  }
+
+  .main-content > .site-footer { margin: 32px -16px -16px; }
+}
+
+@media print {
+  .site-footer { display: none !important; }
+}

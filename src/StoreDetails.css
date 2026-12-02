@@ -1,0 +1,445 @@
+/* --- Σελίδα Λεπτομερειών Καταστήματος --- */
+
+.sd-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sd-message {
+  padding: 40px;
+  color: #6b778c;
+}
+
+.sd-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.sd-header h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  color: #1a2b4c;
+}
+
+.sd-header p {
+  margin: 0;
+  color: #6b778c;
+}
+
+.sd-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #6b778c;
+  margin-bottom: 8px;
+}
+
+.sd-breadcrumb a {
+  color: #007a7a;
+  text-decoration: none;
+}
+
+.sd-outline-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  background: white;
+  border: 1px solid #007a7a;
+  color: #007a7a;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sd-outline-button:hover { background: #eef8f6; }
+.sd-full { width: 100%; box-sizing: border-box; margin-top: 12px; }
+
+/* Κάρτες */
+.sd-card {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #edf0f4;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  padding: 20px;
+  min-width: 0;
+}
+
+.sd-card h3 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  color: #1a2b4c;
+}
+
+.sd-card h3 small {
+  font-weight: 400;
+  font-size: 12px;
+  color: #6b778c;
+}
+
+.sd-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.sd-muted {
+  color: #6b778c;
+  font-size: 12px;
+}
+
+.sd-empty {
+  color: #6b778c;
+  font-size: 14px;
+  padding: 20px 0;
+}
+
+/* KPIs */
+.sd-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sd-kpi-label {
+  font-size: 12px;
+  color: #6b778c;
+  margin-bottom: 10px;
+}
+
+.sd-kpi-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #1a2b4c;
+  font-size: 14px;
+}
+
+.sd-kpi-row svg { flex-shrink: 0; }
+
+.sd-kpi-sub {
+  font-size: 12px;
+  color: #6b778c;
+  margin-top: 2px;
+}
+
+.sd-kpi-big {
+  font-size: 26px;
+  font-weight: 700;
+  color: #1a2b4c;
+}
+
+.sd-delta {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+}
+
+.sd-delta.good { color: #188038; }
+.sd-delta.bad { color: #d93025; }
+
+/* Διάταξη */
+.sd-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.sd-main, .sd-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.sd-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.sd-chart {
+  height: 220px;
+  width: 100%;
+}
+
+.sd-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: #4a5568;
+}
+
+.sd-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+/* Ιστορικό επισκέψεων */
+.sd-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.sd-timeline li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f3f6;
+}
+
+.sd-timeline li:last-child { border-bottom: none; }
+
+.sd-timeline-dot {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #0f766e;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sd-timeline-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.sd-timeline-date {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a2b4c;
+}
+
+/* Συμβάντα */
+.sd-alerts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.sd-alerts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f3f6;
+}
+
+.sd-alerts li:last-child { border-bottom: none; }
+.sd-alerts li > svg { flex-shrink: 0; margin-top: 1px; }
+.sd-alerts li > div { flex: 1; min-width: 0; }
+
+.sd-alert-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a2b4c;
+}
+
+/* Παρατηρήσεις */
+.sd-note {
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #f1f3f6;
+}
+
+.sd-note:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.sd-note-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #1a2b4c;
+}
+
+.sd-note-head .status-badge { margin-left: auto; }
+
+.sd-note p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #4a5568;
+}
+
+/* Δεξιά στήλη */
+.sd-minimap {
+  height: 180px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sd-minimap .sd-pin {
+  background: transparent;
+  border: none;
+}
+
+.sd-address {
+  margin-top: 12px;
+  font-size: 14px;
+  color: #1a2b4c;
+}
+
+.sd-summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 13px;
+  border-bottom: 1px solid #f1f3f6;
+}
+
+.sd-summary div:last-child { border-bottom: none; }
+.sd-summary span { color: #6b778c; }
+.sd-summary strong { color: #1a2b4c; }
+
+.sd-contact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.sd-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #0b2240;
+  color: white;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sd-phone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 13px;
+  color: #007a7a;
+  text-decoration: none;
+}
+
+/* Μικρότερες οθόνες */
+@media (max-width: 1400px) {
+  .sd-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 1200px) {
+  .sd-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 900px) {
+  .sd-row-2 { grid-template-columns: minmax(0, 1fr); }
+  .sd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Εκτύπωση: κρύβουμε το μενού */
+@media print {
+  .sidebar, .sd-outline-button { display: none !important; }
+  .main-content { padding: 0 !important; overflow: visible !important; }
+  .layout-container { height: auto !important; }
+}
+
+/* PDF αναφορές τεχνικού */
+.sd-report-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.sd-report-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #c7e6e0;
+  border-radius: 6px;
+  background: #eef8f6;
+  color: #007a7a;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sd-report-link:hover { background: #dff1ed; }
+
+.sd-report-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px dashed #b8c2cf;
+  border-radius: 6px;
+  color: #4a5568;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sd-report-upload:hover { border-color: #007a7a; color: #007a7a; }
+
+.sd-report-remove {
+  display: inline-flex;
+  padding: 5px;
+  border: none;
+  background: none;
+  color: #9aa5b4;
+  cursor: pointer;
+}
+
+.sd-report-remove:hover { color: #d93025; }
+
+.sd-report-error {
+  background: #fce8e6;
+  color: #c5221f;
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+
+/* Κινητό */
+@media (max-width: 700px) {
+  .sd-header { flex-direction: column; }
+  .sd-header h1 { font-size: 21px; }
+  .sd-outline-button { width: 100%; box-sizing: border-box; }
+  .sd-kpis { gap: 10px; }
+  .sd-card { padding: 14px; }
+  .sd-kpi-big { font-size: 22px; }
+  .sd-chart { height: 190px; }
+  .sd-note-head { flex-wrap: wrap; }
+  .sd-timeline li { flex-wrap: wrap; }
+  .pg-thumbs { max-width: none; }
+}
+
+@media (max-width: 480px) {
+  .sd-kpis { grid-template-columns: minmax(0, 1fr); }
+}
